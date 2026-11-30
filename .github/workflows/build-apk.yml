@@ -1,9 +1,6 @@
-# dsh-go 出包（1.4.1 分支版）：直接 checkout 我们的 fork，编它当前 main。
-#
-# 为什么编 fork 而不是编这里：fork 的 Actions 被 GitHub 禁用了，编译只能放在独立仓库。
-# fork 的 main = 上游 1.4.1 + 我们的改动；上游更新时在 fork 页面点一次 "Sync fork"。
-#
-# 触发：手动（workflow_dispatch）或推这个 workflow。
+# dsh-go APK build: compile the already-synced customized fork (1.5.x).
+# Upstream release sync is performed on the fork; this workflow builds its main branch.
+
 
 name: build-apk
 
@@ -13,20 +10,19 @@ on:
       - .github/workflows/build-apk.yml
   workflow_dispatch:
     inputs:
-      ref:
-        description: fork 的分支或提交（默认 main）
+      source_ref:
+        description: 定制 fork 的分支或完整提交 SHA（默认 main）
         required: false
         default: main
       build_name:
-        description: versionName（留空 = 用 pubspec.yaml）
+        description: versionName（留空 = 用 fork 中的 pubspec.yaml）
         required: false
         default: ''
 
 permissions:
   contents: read
 
-# 阿里云 Maven 镜像在 CI 上频繁 502（settings.gradle.kts / build.gradle.kts 里
-# DSH_MAVEN_MIRRORS != "0" 时才走镜像）；关掉它，直接用 google() / mavenCentral() / jitpack。
+# CI bypasses the unreliable Aliyun mirror and uses the upstream repositories.
 env:
   DSH_MAVEN_MIRRORS: '0'
 
@@ -35,11 +31,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
-      - name: 取源码（我们的 fork：上游 + 改动）
+      - name: 取定制 fork 源码
         uses: actions/checkout@v4
         with:
           repository: 1057143915/dsh-Go
-          ref: ${{ inputs.ref || 'main' }}
+          ref: ${{ inputs.source_ref || 'main' }}
           token: ${{ secrets.GITHUB_TOKEN }}
           path: src
 
@@ -81,8 +77,7 @@ jobs:
         working-directory: src
         run: python3 -I tooling/check_runtime_bundle.py arm64
 
-      # tawcroot 的 libtawcroot.so 在 release 构建里必须编出来；runner 自带的
-      # ANDROID_NDK_HOME 指向旧版，装上钉死版本再改指过去。
+      # tawcroot release builds require this exact NDK; override the runner default.
       - name: 装 NDK 28.2.13676358（tawcroot 必需）
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -96,13 +91,12 @@ jobs:
         run: |
           chmod +x tooling/build-apk.sh
           NAME="${{ inputs.build_name }}"
-          # --no-companion: 伙伴素材包在 CI 上不存在（本机 keys/ 里才有），1.4.1 的
-          # build-apk.sh 缺它会直接 die。
-          if [ -n "$NAME" ]; then
-            tooling/build-apk.sh --release -f arm64 --no-companion --build-name "$NAME"
-          else
-            tooling/build-apk.sh --release -f arm64 --no-companion
-          fi
+          CODE="${{ inputs.version_code }}"
+          # CI has no bundled companion pack; keep all other 1.5.x build checks.
+          ARGS=(--release -f arm64 --no-companion)
+          if [ -n "$NAME" ]; then ARGS+=(--build-name "$NAME"); fi
+          if [ -n "$CODE" ]; then ARGS+=(-n "$CODE"); fi
+          tooling/build-apk.sh "${ARGS[@]}"
 
       - name: 输出
         working-directory: src
