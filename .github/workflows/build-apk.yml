@@ -1,5 +1,5 @@
-# dsh-go APK build: compile the already-synced customized fork (1.5.x).
-# Upstream release sync is performed on the fork; this workflow builds its main branch.
+# dsh-go APK build: compile the customized fork after merging upstream 1.6.1.
+# Pin source_ref to the exact merged commit for reproducible releases.
 
 
 name: build-apk
@@ -13,7 +13,7 @@ on:
       source_ref:
         description: 定制 fork 的分支或完整提交 SHA（默认 main）
         required: false
-        default: main
+        default: 217d778bcb81bc16fe287377eac325f5103791e4
       build_name:
         description: versionName（留空 = 用 fork 中的 pubspec.yaml）
         required: false
