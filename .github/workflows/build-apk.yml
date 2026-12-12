@@ -13,7 +13,7 @@ on:
       source_ref:
         description: 定制 fork 的分支或完整提交 SHA（默认 main）
         required: false
-        default: 276a11b4a87bbc379482d629f4cdf522998d45d3
+        default: b162e161ecff0537a8c5a18dabadb9a7fa3c7b60
       build_name:
         description: versionName（留空 = 用 fork 中的 pubspec.yaml）
         required: false
