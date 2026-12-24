@@ -98,6 +98,17 @@ jobs:
           if [ -n "$CODE" ]; then ARGS+=(-n "$CODE"); fi
           tooling/build-apk.sh "${ARGS[@]}"
 
+      - name: 诊断打包失败
+        if: failure()
+        working-directory: src/app/android
+        run: |
+          echo '===== disk ====='
+          df -h
+          echo '===== build dirs ====='
+          du -sh ../build .gradle 2>/dev/null || true
+          echo '===== gradle package stacktrace ====='
+          ./gradlew assembleArm64Release --stacktrace --console=plain 2>&1 | tail -300
+
       - name: 输出
         working-directory: src
         run: |
