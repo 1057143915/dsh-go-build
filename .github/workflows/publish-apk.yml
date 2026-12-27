@@ -1,0 +1,47 @@
+name: publish-apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Build run id containing the APK artifact
+        required: true
+        type: string
+      artifact_name:
+        description: Artifact name
+        required: false
+        default: DSH-Go-arm64-release
+        type: string
+      tag:
+        description: Release tag
+        required: false
+        default: fork-wallpaper-2.3.3.1
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Show files
+        run: ls -lhR
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: DSH Go fork wallpaper ${{ inputs.tag }}
+          body: |
+            believe3071/dsh-Go root-engine + random wallpaper.
+          files: DSH-Go-arm64-release/*.apk
+          token: ${{ secrets.GITHUB_TOKEN }}
