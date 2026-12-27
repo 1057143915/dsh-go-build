@@ -37,11 +37,14 @@ jobs:
         run: ls -lhR
 
       - name: Publish release asset
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ inputs.tag }}
-          name: DSH Go fork wallpaper ${{ inputs.tag }}
-          body: |
-            believe3071/dsh-Go root-engine + random wallpaper.
-          files: DSH-Go-arm64-release/*.apk
-          token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          APK=$(find . -type f -name '*.apk' | head -1)
+          test -n "$APK"
+          ls -lh "$APK"
+          gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" "$APK" --clobber
